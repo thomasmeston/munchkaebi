@@ -100,6 +100,28 @@ All ten guest sprites use the existing Dokkaebi image as a style reference. Each
 - `public/gen/hyeonmu.png` — A snuggly navy-and-lavender turtle with a starry plum shell, round pale periwinkle face, stubby flippers and a tiny pale-mint snake curled around the shell entirely below the face. The turtle is the single centered subject.
 - `public/gen/yeongno.png` — A round goofy lime-and-lilac sky monster inspired by Korean mask dance, a soft pale jade face with two tiny spiral cheek marks, woolly cloud body, fuzzy arms and a coral crest. Friendly childlike expression.
 
+### Expanded roster art refresh
+
+The 13 guests after Yeongno were redrawn with ImageGen using the original Dokkaebi sprite and a matching original guest sprite as style references, plus each guest's earlier sprite as the identity reference. The 1254 x 1254 transparent PNGs retain the existing monster IDs and save order. The original 12 sprites were not changed.
+
+Shared generation prompt: redraw only the newer guest as a single original transparent-alpha game sprite, matching the original references' rich polished chibi anime sticker style, thick dark plum contours, nuanced layered satin cel shading, oversized glossy oval eyes with cream highlights, rosy cheeks, a broad expressive face, tucked paws or wings, a plush silhouette and a wide belly. Straight-on symmetrical full-body pose, small even margins, a tiny closed mouth for the feeding overlay, no text, backdrop, props, floor, cast shadow or white sticker border.
+
+- Samjogo: plum-charcoal three-legged sun crow, golden sun halo and three tiny golden feet (Jujak reference).
+- Bonghwang: rose-gold and turquoise royal phoenix, curling head plumes and layered feather wings (Jujak).
+- Girin: buttercream and sage spotted unicorn-fawn, coral horn and leafy ruff (Haetae).
+- Inmyeonjo: lavender songbird spirit, peach face, teal-gold crest (Yeongno).
+- Jangsanbeom: white and icy-blue mountain lynx, tufted ears and pale blue streaks (Baekho).
+- Sapsali: honey-caramel shaggy spirit dog, floppy ears and red bell collar (Samjokgu).
+- Kkachi Horangi: marigold folk-art tiger, plum stripes, blue scarf and magpie feather (Baekho).
+- Dukkeobi: sage-jade lucky toad, golden coin charm and webbed paws (Haetae).
+- Eoduksini: twilight-indigo shadow spirit, golden star freckles and crescent collar (Hyeonmu).
+- Cheonma: pearly-white heavenly winged horse, lavender cloud mane and pastel feather wings (Cheongnyong).
+- Jara: aqua-mint Sea Palace turtle, golden-rimmed shell and pink ribbon bow (Hyeonmu).
+- Bandalgom: plum-cocoa moon bear, golden crescent chest mark and leaf sprout (Bulgasari).
+- Dokkaebibul: cerulean and mint will-o'-the-wisp flame spirit, lilac flame crest (Imugi).
+
+Each new sprite has individual face alignment values in `monster-roster.js` for the feeding mouth, sip overlay and blink animation.
+
 ### Snack sprites
 
 For the four paths below, combine the corresponding opening sentence with this shared prompt.
