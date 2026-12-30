@@ -153,12 +153,17 @@ for (const [group, family] of Object.entries(menuFamilies)) {
     const steps = family.steps.map((entry, index) => ({ ...(variant.steps?.[index] || entry) }));
     const tastes = {};
     for (const [guest, guestName] of Object.entries(menuGuestNames)) {
-      const level = family.favorites.includes(guest) || variant.favorites?.includes(guest) ? 'love' : family.likes.includes(guest) ? 'like' : 'indifferent';
+      const profile = folkloreGuests[guest];
+      const level = family.favorites.includes(guest) || variant.favorites?.includes(guest) || profile?.favorites?.includes(id)
+        ? 'love'
+        : family.likes.includes(guest) || profile?.likes?.includes(id)
+          ? 'like'
+          : 'indifferent';
       const note = `${level === 'love' ? 'Loved' : level === 'like' ? 'Liked' : 'Was okay with'} ${name.toLowerCase()}`;
-      const pose = family.hot ? 'hot' : level === 'love' ? 'happy' : level === 'like' ? 'sway' : 'thoughtful';
+      const pose = family.hot ? 'hot' : level === 'love' ? (profile?.favoriteMove || 'happy') : level === 'like' ? 'sway' : 'thoughtful';
       const reaction = family.hot
         ? level === 'love' ? `${guestName} fans the heat, then grins for another bite!` : `${guestName} fans its mouth. That was spicy!`
-        : level === 'love' ? `${guestName} perks up. A favorite!` : level === 'like' ? `${guestName} gives a pleased little nod.` : `${guestName} gives it a polite taste.`;
+        : level === 'love' ? (profile?.favoriteLine || `${guestName} perks up. A favorite!`) : level === 'like' ? `${guestName} gives a pleased little nod.` : `${guestName} gives it a polite taste.`;
       tastes[guest] = { level, note, pose, reaction };
     }
 

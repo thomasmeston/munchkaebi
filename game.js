@@ -4,6 +4,12 @@ const titleMenuButton = document.querySelector('#return-title');
 const chooser = document.querySelector('#chooser');
 const monsterGrid = document.querySelector('#monster-grid');
 const rosterProgress = document.querySelector('#roster-progress');
+const replayWinParty = document.querySelector('#replay-win-party');
+const winCelebration = document.querySelector('#win-celebration');
+const winConfetti = document.querySelector('#win-confetti');
+const winStage = document.querySelector('#win-stage');
+const winSubtitle = document.querySelector('#win-subtitle');
+const closeWinCelebration = document.querySelector('#close-win-celebration');
 const starterIds = Object.keys(starterCravings);
 const unlockNotice = document.querySelector('#unlock-notice');
 const journal = document.querySelector('#monster-journal');
@@ -23,7 +29,8 @@ for (const [id, guest] of Object.entries(folkloreGuests)) {
   const hint = Object.assign(document.createElement('span'), { textContent: `“${guest.craving}”` });
   hint.className = 'guest-hint';
   const lock = Object.assign(document.createElement('span'), { textContent: 'Locked', className: 'guest-lock' });
-  card.append(portrait, name, hint, lock);
+  const badge = Object.assign(document.createElement('span'), { textContent: '★ Solved', className: 'master-badge', hidden: true });
+  card.append(portrait, name, hint, lock, badge);
   monsterGrid.append(card);
 }
 
@@ -158,6 +165,7 @@ const monsters = {
     nameKo: '도깨비',
     alt: 'A little orange dokkaebi with yellow horns and a lavender bib',
     craving: 'Something crunchy!',
+    ...starterMasterCravings.dokkaebi,
     biteCue: 'Crunch!',
     chewDuration: 610,
     volume: 0.72,
@@ -177,6 +185,7 @@ const monsters = {
     nameKo: '이무기',
     alt: 'A cuddly mint and lilac imugi curled into a soft coil',
     craving: 'Something chewy…',
+    ...starterMasterCravings.imugi,
     biteCue: 'Nibble!',
     chewDuration: 420,
     volume: 0.48,
@@ -225,6 +234,13 @@ let blinkTimer;
 let reopenEyesTimer;
 const idleWait = 3200;
 const tasters = Object.fromEntries(Object.keys(recipes).map((id) => [id, new Set()]));
+const masterSolvedKey = 'monster-mukbang:master-solved';
+const winCelebratedKey = 'monster-mukbang:win-celebrated';
+const masterSolved = new Set();
+let winCelebrated = false;
+let winCelebrationTimer;
+let winGiggleTimers = [];
+let winPartyBuilt = false;
 const snackNames = { kimbap: 'Cucumber kimbap', boba: 'Boba milk tea', cookies: 'Chocolate chip cookies' };
 let journalGuest = selectedMonster;
 
@@ -311,6 +327,18 @@ for (const [recipe, guests] of Object.entries(tasters)) {
   }
 }
 
+try {
+  const savedSolved = JSON.parse(localStorage.getItem(masterSolvedKey) || '[]');
+  if (Array.isArray(savedSolved)) {
+    for (const id of Object.keys(monsters)) {
+      if (savedSolved.includes(id)) masterSolved.add(id);
+    }
+  }
+  winCelebrated = localStorage.getItem(winCelebratedKey) === '1';
+} catch {
+  // Master craving progress still works in memory when storage is restricted.
+}
+
 function recipeName(recipe) {
   return recipes[recipe].snack?.name || snackNames[recipe];
 }
@@ -342,6 +370,25 @@ function starterSatisfied(id) {
   return starterCravings[id]?.some((recipe) => tasters[recipe].has(id)) || false;
 }
 
+function allMonstersUnlocked() {
+  return unlockableChoices.every((card) => !card.disabled);
+}
+
+function syncCravingPill() {
+  const guest = monsters[selectedMonster];
+  if (!guest) return;
+  if (allMonstersUnlocked()) {
+    const solved = masterSolved.has(selectedMonster);
+    craving.textContent = solved
+      ? `★ Mystery Craving Solved: “${guest.masterCraving}”`
+      : `✦ Mystery Craving: “${guest.masterCraving}”`;
+    craving.dataset.master = solved ? 'solved' : 'active';
+  } else {
+    craving.textContent = `Craving: “${guest.craving}”`;
+    delete craving.dataset.master;
+  }
+}
+
 function updateRosterProgress() {
   const satisfied = starterIds.filter(starterSatisfied).length;
   let canUnlock = satisfied === starterIds.length;
@@ -356,23 +403,45 @@ function updateRosterProgress() {
     }
   }
 
+  const allUnlocked = allMonstersUnlocked();
+  chooser.dataset.masterMode = String(allUnlocked);
+  if (replayWinParty) replayWinParty.hidden = !allUnlocked;
+
+  for (const card of monsterChoices) {
+    const id = card.dataset.choose;
+    const guest = monsters[id];
+    const hint = card.querySelector('.guest-hint');
+    if (hint) hint.textContent = `“${allUnlocked ? guest.masterCraving : guest.craving}”`;
+    const solved = allUnlocked && masterSolved.has(id);
+    card.classList.toggle('master-solved', solved);
+    const badge = card.querySelector('.master-badge');
+    if (badge) badge.hidden = !solved;
+  }
+
   const next = unlockableChoices.find((card) => card.disabled);
   if (!next) {
-    rosterProgress.textContent = 'All monsters unlocked.';
+    rosterProgress.textContent = masterSolved.size >= monsterChoices.length
+      ? `All ${monsterChoices.length} monsters unlocked & all Master Cravings deduced! Grand Snack Master!`
+      : `All ${monsterChoices.length} monsters unlocked! Master Cravings: ${masterSolved.size} of ${monsterChoices.length} deduced from the Journal.`;
   } else if (lastGuest) {
     rosterProgress.textContent = `Serve ${lastGuest.name} a favorite to unlock ${monsters[next.dataset.choose].name}.`;
   } else {
     rosterProgress.textContent = `${satisfied} of ${starterIds.length} starter cravings satisfied. Match both to unlock ${monsters[next.dataset.choose].name}.`;
   }
+  syncCravingPill();
 }
 
 function recordTasting(id, recipe) {
   const wasSatisfied = starterSatisfied(id);
+  const wasAllUnlocked = allMonstersUnlocked();
   const lockedBefore = unlockableChoices.filter((card) => card.disabled);
   tasters[recipe].add(id);
   updateRosterProgress();
   if (isJournalOpen()) refreshJournal();
   const newGuests = lockedBefore.filter((card) => !card.disabled);
+  const nowAllUnlocked = allMonstersUnlocked();
+  let masterStatus = 'normal';
+
   if (newGuests.length) {
     const names = newGuests.map((card) => monsters[card.dataset.choose].name);
     unlockNotice.textContent = `${names.join(', ')} unlocked!`;
@@ -389,11 +458,43 @@ function recordTasting(id, recipe) {
     void unlockNotice.offsetWidth;
     unlockNotice.classList.add('popping');
   }
+
+  if (nowAllUnlocked && !winCelebrated) {
+    winCelebrated = true;
+    try { localStorage.setItem(winCelebratedKey, '1'); } catch {}
+    clearTimeout(winCelebrationTimer);
+    winCelebrationTimer = setTimeout(() => {
+      if (!kitchenPage.hidden && allMonstersUnlocked()) openWinCelebration(true);
+    }, reducedMotion.matches ? 250 : 1150);
+  } else if (wasAllUnlocked) {
+    if (recipe === monsters[id].masterTarget) {
+      if (!masterSolved.has(id)) {
+        masterSolved.add(id);
+        try { localStorage.setItem(masterSolvedKey, JSON.stringify([...masterSolved])); } catch {}
+        updateRosterProgress();
+        if (isJournalOpen()) refreshJournal();
+        unlockNotice.textContent = `★ ${monsters[id].name}’s Mystery Craving solved! (${masterSolved.size}/${monsterChoices.length})`;
+        unlockNotice.hidden = false;
+        unlockNotice.classList.remove('popping');
+        void unlockNotice.offsetWidth;
+        unlockNotice.classList.add('popping');
+        playUnlockSound();
+        pulseHaptic([18, 45, 28, 45, 40]);
+        masterStatus = 'newly-solved';
+      } else {
+        masterStatus = 'already-solved';
+      }
+    } else if (!masterSolved.has(id)) {
+      masterStatus = 'unsolved';
+    }
+  }
+
   try {
     localStorage.setItem(`monster-mukbang:${recipe}-tasters`, JSON.stringify([...tasters[recipe]]));
   } catch {
     // The visit can continue with the notes in memory.
   }
+  return { masterStatus };
 }
 
 updateRosterProgress();
@@ -434,7 +535,10 @@ function refreshJournal() {
     preferences[level].push(recipe);
   }
   const total = Object.keys(tasters).length;
-  journalTasted.textContent = `Tried ${total - preferences.untried.length} of ${total} snacks`;
+  const solvedTag = allMonstersUnlocked()
+    ? (masterSolved.has(journalGuest) ? ' · ★ Mystery Craving solved' : ' · ✦ Mystery Craving unsolved')
+    : '';
+  journalTasted.textContent = `Tried ${total - preferences.untried.length} of ${total} snacks${solvedTag}`;
 
   for (const list of journalGroups) {
     const group = list.dataset.tasteGroup;
@@ -611,7 +715,124 @@ journalDrawerClose.addEventListener('click', () => {
 
 menuDrawerBackdrop.addEventListener('click', () => setMenuDrawerOpen(false));
 
+function buildWinCelebration() {
+  if (winPartyBuilt || !winStage || !winConfetti) return;
+  winPartyBuilt = true;
+
+  const confettiColors = ['#ff8aa8', '#ffd25a', '#87d8c9', '#b89ef0', '#ffab73', '#84c9f5'];
+  for (let i = 0; i < 30; i += 1) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece';
+    piece.style.setProperty('--x', `${(i * 37 + 7) % 96 + 2}%`);
+    piece.style.setProperty('--delay', `${-((i * 0.29) % 3.4).toFixed(2)}s`);
+    piece.style.setProperty('--dur', `${(2.6 + (i % 5) * 0.42).toFixed(2)}s`);
+    piece.style.setProperty('--color', confettiColors[i % confettiColors.length]);
+    winConfetti.append(piece);
+  }
+
+  const allIds = Object.keys(monsters);
+  const partySnacks = [
+    'kimbap', 'boba', 'chocolate-chip-cookie', 'cupcake', 'chips', 'candy', 'corn-dog',
+    'spicy-ramen', 'salmon-nigiri', 'cucumber-maki', 'star-nuggets', 'dino-nuggets',
+    'shrimp-tempura', 'sweet-potato-tempura', 'egg-sandwich', 'cucumber-sandwich',
+    'ramune', 'spicy-tteokbokki', 'tuna-poke', 'salmon-poke'
+  ];
+  const cues = ['Crunch!', 'Yum!', 'Nom!', 'Slurp!', 'Sip!', 'Crack!', '★', '♥'];
+  const rowSizes = [9, 8, 8];
+  let cursor = 0;
+
+  rowSizes.forEach((count, rowIndex) => {
+    const row = document.createElement('div');
+    row.className = `win-row win-row-${rowIndex}`;
+    const slice = allIds.slice(cursor, cursor + count);
+    cursor += count;
+    slice.forEach((id, idx) => {
+      const dancer = document.createElement('div');
+      dancer.className = 'win-dancer';
+      const delay = (((rowIndex * 5 + idx) * 0.14) % 1.2).toFixed(2);
+      dancer.style.setProperty('--party-delay', `${delay}s`);
+      const mImg = Object.assign(document.createElement('img'), {
+        className: 'win-monster-img',
+        src: `public/gen/${id}.png`,
+        alt: '',
+        draggable: false
+      });
+      const snackId = partySnacks[(rowIndex * 8 + idx) % partySnacks.length];
+      const sImg = Object.assign(document.createElement('img'), {
+        className: 'win-snack-img',
+        src: `public/gen/${snackId}.png`,
+        alt: '',
+        draggable: false
+      });
+      dancer.append(mImg, sImg);
+      if ((rowIndex + idx) % 2 === 0) {
+        const cue = Object.assign(document.createElement('span'), {
+          className: 'win-munch-cue',
+          textContent: cues[(rowIndex * 7 + idx) % cues.length]
+        });
+        dancer.append(cue);
+      }
+      row.append(dancer);
+    });
+    winStage.append(row);
+  });
+}
+
+function clearWinGiggles() {
+  winGiggleTimers.forEach((timer) => clearTimeout(timer));
+  winGiggleTimers = [];
+}
+
+function openWinCelebration(firstTime = false) {
+  if (!winCelebration) return;
+  buildWinCelebration();
+  setMenuDrawerOpen(false);
+  winCelebration.hidden = false;
+  winSubtitle.textContent = firstTime
+    ? 'Master Cravings unlocked! Every monster now has a tricky mystery craving — use your Monster Journal to deduce their favorite snack.'
+    : `Master Cravings progress: ${masterSolved.size} of ${monsterChoices.length} mystery cravings deduced from the Monster Journal.`;
+  closeWinCelebration.textContent = firstTime ? 'Start Master Cravings!' : 'Back to Kitchen';
+  startMusic();
+  playUnlockSound();
+  pulseHaptic([20, 45, 30, 45, 45, 60, 50]);
+  clearWinGiggles();
+  if (!muted && !giggleAudio.error && giggleAudio.readyState >= 2) {
+    [420, 960].forEach((ms, idx) => {
+      winGiggleTimers.push(setTimeout(() => {
+        if (muted || winCelebration.hidden) return;
+        giggleAudio.currentTime = 0;
+        giggleAudio.volume = 0.56 * effectsLevel;
+        giggleAudio.playbackRate = idx === 0 ? 1.08 : 0.96;
+        giggleAudio.play().catch(() => {});
+      }, ms));
+    });
+  }
+  closeWinCelebration.focus({ preventScroll: true });
+}
+
+function closeWinCelebrationView() {
+  if (!winCelebration || winCelebration.hidden) return;
+  clearWinGiggles();
+  winCelebration.hidden = true;
+  if (scene.dataset.stage === 'choose') {
+    replayWinParty?.focus({ preventScroll: true });
+  } else {
+    changeMonster.focus({ preventScroll: true });
+  }
+}
+
+closeWinCelebration?.addEventListener('click', closeWinCelebrationView);
+replayWinParty?.addEventListener('click', () => {
+  if (activeDrag || busy) return;
+  openWinCelebration(false);
+});
+
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && winCelebration && !winCelebration.hidden) {
+    event.preventDefault();
+    closeWinCelebrationView();
+    return;
+  }
   if (event.key === 'Escape' && isDrawerOpen()) {
     event.preventDefault();
     const returnTab = menuDrawer.dataset.panel === 'journal' ? journalDrawerToggle : menuDrawerToggle;
@@ -918,7 +1139,7 @@ for (const choice of monsterChoices) {
     tickle.setAttribute('aria-label', `Tickle ${guest.name}`);
     tickle.title = `Tickle ${guest.name}`;
     monsterNameKo.textContent = guest.nameKo;
-    craving.textContent = `Craving: “${guest.craving}”`;
+    syncCravingPill();
     changeMonster.hidden = false;
     const stage = selectedRecipe ? recipeProgress[selectedRecipe] : 'greet';
     showStage(stage);
@@ -1552,11 +1773,17 @@ function bite(slice) {
 
   setTimeout(() => {
     scene.dataset.pose = taste.pose;
-    recordTasting(guestId, recipeId);
+    const { masterStatus } = recordTasting(guestId, recipeId);
     const remaining = recipe.servings.filter((piece) => !piece.hidden);
     recipe.servings.forEach((piece) => { piece.disabled = false; });
-    const bubbleTone = taste.pose === 'hot' ? 'hot' : taste.level;
-    showMonsterThought(taste.reaction, bubbleTone);
+    const bubbleTone = masterStatus === 'newly-solved' ? 'love' : taste.pose === 'hot' ? 'hot' : taste.level;
+    const bubbleText = masterStatus === 'newly-solved'
+      ? `★ You deduced my mystery craving! ${taste.reaction}`
+      : masterStatus === 'unsolved'
+        ? `${taste.reaction} (Still craving my mystery snack—check the Journal!)`
+        : taste.reaction;
+    if (masterStatus === 'newly-solved' && taste.pose !== 'hot') scene.dataset.pose = 'happy';
+    showMonsterThought(bubbleText, bubbleTone);
     instruction.textContent = feedingInstruction();
     refill.hidden = remaining.length > 0;
     setBusy(false);
@@ -1685,6 +1912,17 @@ sound.addEventListener('click', () => {
 function resetGameProgress() {
   stopPrepSound();
   unlockAudio.pause();
+  clearTimeout(winCelebrationTimer);
+  clearWinGiggles();
+  if (winCelebration) winCelebration.hidden = true;
+  masterSolved.clear();
+  winCelebrated = false;
+  try {
+    localStorage.removeItem(masterSolvedKey);
+    localStorage.removeItem(winCelebratedKey);
+  } catch {
+    // Master craving state was already reset in memory.
+  }
   if (selectedRecipe) recipeAudio[selectedRecipe]?.pause();
   for (const [id, recipe] of Object.entries(recipes)) {
     tasters[id].clear();
