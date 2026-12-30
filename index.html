@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fff8ed">
+  <title>Munchkaebi · Snack Kitchen</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="snack-recipes.js" defer></script>
+  <script src="monster-roster.js" defer></script>
+  <script src="menu-recipes.js" defer></script>
+  <script src="prep-stations.js" defer></script>
+  <script src="game.js" defer></script>
+  <script src="title-menu.js" defer></script>
+</head>
+<body>
+  <template id="snack-prep-template">
+    <div class="prep extra-prep" hidden>
+      <div class="worktop">
+        <div class="snack-station">
+          <div class="appliance-stage">
+            <img class="appliance-art" alt="" draggable="false">
+            <div class="appliance-interior" aria-hidden="true">
+              <div class="snack-tray">
+                <img class="prep-stage-img" alt="" draggable="false" hidden>
+                <img class="prep-stage-img" alt="" draggable="false" hidden>
+              </div>
+              <div class="prep-reveal">
+                <img class="prep-sprite" alt="" draggable="false">
+                <img class="prep-sprite" alt="" draggable="false">
+              </div>
+            </div>
+            <div class="appliance-fx" aria-hidden="true">
+              <span class="fx-burner"></span>
+              <span class="fx-sizzle"></span>
+              <span class="fx-steam"></span>
+              <span class="fx-glow"></span>
+              <span class="fx-frost"></span>
+              <span class="fx-slash"></span>
+              <span class="fx-pour"></span>
+              <span class="fx-sprinkle"></span>
+              <span class="fx-burst"></span>
+              <span class="fx-ignite"></span>
+              <span class="fx-swipe-hint">↔ Swipe</span>
+            </div>
+            <div class="appliance-door" aria-hidden="true"><span class="door-window"></span><span class="door-handle"></span></div>
+            <button class="appliance-hotspot" type="button" hidden></button>
+          </div>
+        </div>
+        <div class="ingredients snack-tools">
+          <button class="ingredient snack-tool" type="button"><span class="snack-tool-icon" aria-hidden="true"></span><span class="snack-tool-label"></span></button>
+        </div>
+      </div>
+    </div>
+  </template>
+  <audio id="background-music" preload="auto"></audio>
+  <main class="page title-page" id="title-screen">
+    <div class="title-hero">
+      <div class="title-panel">
+        <h1>Munchkaebi</h1>
+        <div class="title-actions" aria-label="Main menu">
+          <button class="title-start" id="start-game" type="button">Start game</button>
+          <button class="refill" id="open-settings" type="button">Settings</button>
+          <button class="refill" id="open-tutorial" type="button">Tutorial</button>
+          <button class="refill title-reset" id="open-reset" type="button">Reset game</button>
+        </div>
+      </div>
+      <div class="title-kitchen" aria-hidden="true">
+        <div class="title-table"></div>
+        <img class="title-dokkaebi" src="public/gen/dokkaebi.png" alt="" draggable="false">
+        <img class="title-imugi" src="public/gen/imugi.png" alt="" draggable="false">
+        <img class="title-snack" src="public/gen/kimbap.png" alt="" draggable="false">
+      </div>
+    </div>
+  </main>
+  <div class="page" id="kitchen-page" hidden>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span> Munchkaebi</div>
+      <div class="topbar-actions">
+        <button class="refill journal-open fullscreen-toggle" id="fullscreen-toggle" type="button" aria-pressed="false" hidden>Fullscreen</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="scene" id="scene" data-pose="idle" data-stage="choose" data-recipe="kimbap" aria-label="Monster kitchen">
+        <div class="kitchen" aria-hidden="true"></div>
+        <div class="table" aria-hidden="true"></div>
+        <div class="chooser" id="chooser" aria-label="Choose a monster">
+          <p class="roster-progress" id="roster-progress" role="status">Satisfy Dokkaebi and Imugi to unlock Gumiho.</p>
+          <div class="monster-grid" id="monster-grid">
+            <button class="monster-card" data-choose="dokkaebi" type="button">
+              <img src="public/gen/dokkaebi.png" alt="" draggable="false">
+              <strong>Dokkaebi</strong>
+              <span class="guest-hint">“Something crunchy!”</span>
+            </button>
+            <button class="monster-card" data-choose="imugi" type="button">
+              <img src="public/gen/imugi.png" alt="" draggable="false">
+              <strong>Imugi</strong>
+              <span class="guest-hint">“Something chewy…”</span>
+            </button>
+          </div>
+        </div>
+        <div class="monster" id="monster" hidden>
+          <img id="monster-sprite" src="public/gen/dokkaebi.png" alt="A little orange dokkaebi with yellow horns and a lavender bib" draggable="false">
+          <span class="eyelid eyelid-left" aria-hidden="true"></span>
+          <span class="eyelid eyelid-right" aria-hidden="true"></span>
+          <div class="mouth" id="mouth" aria-hidden="true"></div>
+          <button class="tickle" id="tickle" type="button" aria-label="Tickle Dokkaebi" title="Tickle Dokkaebi"></button>
+          <span class="sparkle sparkle-one" aria-hidden="true">✦</span>
+          <span class="sparkle sparkle-two" aria-hidden="true">✧</span>
+          <span class="sparkle sparkle-three" aria-hidden="true">✦</span>
+          <span class="imugi-bubble" aria-hidden="true"></span>
+          <span class="sip-cup" aria-hidden="true"><img id="sip-cup-sprite" src="public/gen/boba.png" alt="" draggable="false"></span>
+          <span class="heat-puff" aria-hidden="true"></span>
+        </div>
+        <div class="prep" id="prep" aria-label="Kimbap worktop" hidden>
+          <div class="worktop">
+            <div class="mat" id="mat">
+              <div class="sheet" aria-hidden="true">
+                <img src="public/gen/kimbap-sheet.png" alt="" draggable="false">
+                <span class="filling cucumber" data-filling="cucumber" hidden></span>
+                <span class="filling carrot" data-filling="carrot" hidden></span>
+                <span class="filling radish" data-filling="radish" hidden></span>
+              </div>
+              <div class="roll" aria-hidden="true">
+                <img src="public/gen/kimbap-roll.png" alt="" draggable="false">
+              </div>
+              <button class="roll-handle" id="roll" type="button" aria-label="Roll the kimbap" hidden><span aria-hidden="true">↑</span> Roll up</button>
+              <button class="cut-guide" data-cut="left" type="button" aria-label="Slice along the left guide" hidden><span aria-hidden="true">↓</span></button>
+              <button class="cut-guide" data-cut="right" type="button" aria-label="Slice along the right guide" hidden><span aria-hidden="true">↓</span></button>
+            </div>
+            <div class="ingredients" id="ingredients" aria-label="Fillings">
+              <button class="ingredient" type="button" data-ingredient="cucumber"><span class="produce cucumber" aria-hidden="true"></span>Cucumber</button>
+              <button class="ingredient" type="button" data-ingredient="carrot"><span class="produce carrot" aria-hidden="true"></span>Carrot</button>
+              <button class="ingredient" type="button" data-ingredient="radish"><span class="produce radish" aria-hidden="true"></span>Pickled radish</button>
+            </div>
+          </div>
+        </div>
+        <div class="prep boba-prep" id="boba-prep" aria-label="Boba worktop" hidden>
+          <div class="worktop">
+            <div class="drink-station" id="drink-station">
+              <div class="prep-cup" aria-hidden="true">
+                <span class="tea-stream"></span>
+                <span class="drink-glass"><span class="milk-tea"></span><span class="pearls"></span></span>
+                <span class="cup-lid"></span>
+                <span class="cup-straw"></span>
+              </div>
+            </div>
+            <div class="ingredients boba-tools">
+              <button class="ingredient boba-tool" type="button" data-boba-step="pearls"><span class="tool-art pearl-scoop" aria-hidden="true"></span>Scoop pearls</button>
+              <button class="ingredient boba-tool" type="button" data-boba-step="pour" hidden><span class="tool-art tea-pitcher" aria-hidden="true"></span>Pour milk tea</button>
+              <button class="ingredient boba-tool" type="button" data-boba-step="straw" hidden><span class="tool-art boba-straw" aria-hidden="true"></span>Pop in straw</button>
+            </div>
+          </div>
+        </div>
+        <div class="prep cookie-prep" id="cookie-prep" aria-label="Cookie worktop" hidden>
+          <div class="worktop">
+            <div class="cookie-station" id="cookie-station" aria-label="Cookie baking station">
+              <div class="cookie-tray" id="cookie-tray">
+                <button class="dough" type="button" data-dough="1" aria-label="Press the first dough ball"><img class="dough-sprite" src="public/gen/prep/cookie-dough-ball.png" alt="" draggable="false"></button>
+                <button class="dough" type="button" data-dough="2" aria-label="Press the second dough ball"><img class="dough-sprite" src="public/gen/prep/cookie-dough-ball.png" alt="" draggable="false"></button>
+                <span class="cookie-fx-sprinkle" aria-hidden="true"></span>
+              </div>
+              <div class="appliance-stage cookie-oven" id="cookie-oven" data-station="oven" data-appliance-state="closed" hidden>
+                <img class="appliance-art" src="public/gen/appliance-oven.png" alt="" draggable="false">
+                <div class="appliance-interior" aria-hidden="true">
+                  <div class="cookie-oven-rack">
+                    <img class="mini-dough-sprite" src="public/gen/prep/cookie-dough-chips.png" alt="" draggable="false">
+                    <img class="mini-dough-sprite" src="public/gen/prep/cookie-dough-chips.png" alt="" draggable="false">
+                  </div>
+                  <div class="prep-reveal">
+                    <img class="prep-sprite" src="public/gen/chocolate-chip-cookie.png" alt="" draggable="false">
+                    <img class="prep-sprite" src="public/gen/chocolate-chip-cookie.png" alt="" draggable="false">
+                  </div>
+                </div>
+                <div class="appliance-fx" aria-hidden="true"><span class="fx-glow"></span></div>
+                <div class="appliance-door" aria-hidden="true"><span class="door-window"></span><span class="door-handle"></span></div>
+                <button class="appliance-hotspot" id="cookie-oven-door" type="button" aria-label="Open oven door" title="Open oven door"></button>
+              </div>
+            </div>
+            <div class="ingredients cookie-tools">
+              <button class="ingredient" id="cookie-chips" type="button" hidden><span class="tool-art chip-bowl" aria-hidden="true"></span>Add chocolate chips</button>
+              <button class="ingredient" id="open-cookie-oven" type="button" hidden><span class="snack-tool-icon" id="open-cookie-oven-icon" aria-hidden="true"></span>Open oven</button>
+              <button class="ingredient" id="bake-cookies" type="button" hidden><span class="snack-tool-icon" id="bake-cookies-icon" aria-hidden="true"></span>Bake cookies</button>
+            </div>
+          </div>
+        </div>
+        <div class="plate" id="plate" aria-hidden="true" hidden></div>
+        <button class="refill scene-refill" id="refill" type="button" hidden>Make another roll</button>
+        <button class="food" data-slice="1" type="button" aria-label="Feed kimbap slice 1" hidden><img src="public/gen/kimbap.png" alt="" draggable="false"></button>
+        <button class="food" data-slice="2" type="button" aria-label="Feed kimbap slice 2" hidden><img src="public/gen/kimbap.png" alt="" draggable="false"></button>
+        <button class="food" data-slice="3" type="button" aria-label="Feed kimbap slice 3" hidden><img src="public/gen/kimbap.png" alt="" draggable="false"></button>
+        <button class="food boba-serving" id="boba-serving" type="button" aria-label="Serve boba milk tea" hidden><img src="public/gen/boba.png" alt="" draggable="false"></button>
+        <button class="food cookie-serving" data-cookie="1" type="button" aria-label="Feed chocolate chip cookie 1" hidden><img src="public/gen/chocolate-chip-cookie.png" alt="" draggable="false"></button>
+        <button class="food cookie-serving" data-cookie="2" type="button" aria-label="Feed chocolate chip cookie 2" hidden><img src="public/gen/chocolate-chip-cookie.png" alt="" draggable="false"></button>
+        <span class="crunch" id="crunch" aria-hidden="true">CRUNCH!</span>
+        <p class="craving scene-craving" id="craving" hidden></p>
+        <div class="thought-bubble" id="monster-thought" role="status" aria-live="polite" hidden>
+          <p class="thought-bubble-text" id="monster-thought-text"></p>
+        </div>
+        <div class="scene-left-controls">
+          <p class="unlock-notice" id="unlock-notice" role="status" hidden></p>
+          <button class="refill scene-change-monster" id="change-monster" type="button" hidden>Change monster</button>
+        </div>
+        <div class="scene-corner-controls">
+          <button class="sound-toggle scene-sound-toggle" id="sound" type="button" aria-pressed="false" aria-label="Sound" disabled>
+            <span class="sound-icon" aria-hidden="true">♪</span><span id="sound-label">Sound unavailable</span>
+          </button>
+          <button class="scene-gear-button" id="return-title" type="button" aria-label="Title menu and settings" title="Title menu & settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Zm8.4 2.2-1.7-.3a7.1 7.1 0 0 0-.7-1.6l1-1.4a1 1 0 0 0-.1-1.3l-1.1-1.1a1 1 0 0 0-1.3-.1l-1.4 1a7.1 7.1 0 0 0-1.6-.7l-.3-1.7A1 1 0 0 0 12.2 3h-1.6a1 1 0 0 0-1 .8l-.3 1.7a7.1 7.1 0 0 0-1.6.7l-1.4-1a1 1 0 0 0-1.3.1L3.9 6.4a1 1 0 0 0-.1 1.3l1 1.4a7.1 7.1 0 0 0-.7 1.6l-1.7.3a1 1 0 0 0-.8 1v1.6a1 1 0 0 0 .8 1l1.7.3c.2.6.4 1.1.7 1.6l-1 1.4a1 1 0 0 0 .1 1.3l1.1 1.1a1 1 0 0 0 1.3.1l1.4-1c.5.3 1 .5 1.6.7l.3 1.7a1 1 0 0 0 1 .8h1.6a1 1 0 0 0 1-.8l.3-1.7a7.1 7.1 0 0 0 1.6-.7l1.4 1a1 1 0 0 0 1.3-.1l1.1-1.1a1 1 0 0 0 .1-1.3l-1-1.4c.3-.5.5-1 .7-1.6l1.7-.3a1 1 0 0 0 .8-1v-1.6a1 1 0 0 0-.8-1Z" fill="#ffd9c4" stroke="#573242" stroke-width="1.8" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="2.7" fill="#fff7e8" stroke="#573242" stroke-width="1.7"/>
+            </svg>
+          </button>
+        </div>
+        <div class="menu-drawer-backdrop" id="menu-drawer-backdrop" hidden></div>
+        <aside class="menu-drawer" id="menu-drawer" data-open="false" data-panel="menu" aria-label="Kitchen notebook">
+          <div class="drawer-tabs">
+            <button class="menu-book-tab" id="menu-drawer-toggle" type="button" data-drawer-tab="menu" aria-expanded="false" aria-controls="menu-drawer-book" aria-label="Open snack menu" hidden>
+              <span class="menu-tab-rings" aria-hidden="true"></span>
+              <span class="menu-tab-arrow" aria-hidden="true">‹</span>
+              <span class="menu-tab-label">Menu</span>
+            </button>
+            <button class="menu-book-tab journal-book-tab" id="journal-drawer-toggle" type="button" data-drawer-tab="journal" aria-expanded="false" aria-controls="menu-drawer-book" aria-label="Open monster journal">
+              <span class="menu-tab-rings" aria-hidden="true"></span>
+              <span class="menu-tab-arrow" aria-hidden="true">‹</span>
+              <span class="menu-tab-label">Journal</span>
+            </button>
+          </div>
+          <div class="menu-book" id="menu-drawer-book" inert>
+            <div class="menu-book-spine" aria-hidden="true">
+              <span class="binder-ring"></span>
+              <span class="binder-ring"></span>
+              <span class="binder-ring"></span>
+              <span class="binder-ring"></span>
+              <span class="binder-ring"></span>
+              <span class="binder-ring"></span>
+              <span class="binder-ring"></span>
+              <span class="binder-ring"></span>
+              <span class="binder-ring"></span>
+            </div>
+            <div class="menu-book-page" id="menu-book-panel">
+              <header class="menu-book-header">
+                <div>
+                  <p class="menu-book-kicker">Munchkaebi Kitchen</p>
+                  <h2>Snack Menu</h2>
+                </div>
+                <button class="menu-book-close" id="menu-drawer-close" type="button" aria-label="Close kitchen book">×</button>
+              </header>
+              <div class="recipe-variants" id="recipe-variants" aria-label="Recipe variations" hidden></div>
+              <div class="recipe-menu" id="recipe-menu" role="group" aria-label="Snack recipes">
+                <button class="snack-card" type="button" data-recipe-choice="kimbap" aria-pressed="true">
+                  <span class="menu-item-thumb"><img src="public/gen/kimbap.png" alt="" draggable="false"></span>
+                  <span class="menu-item-copy"><strong>Cucumber kimbap</strong><small>Savory · Crunchy</small></span>
+                </button>
+                <button class="snack-card" type="button" data-recipe-choice="boba" aria-pressed="false">
+                  <span class="menu-item-thumb"><img src="public/gen/boba.png" alt="" draggable="false"></span>
+                  <span class="menu-item-copy"><strong>Boba milk tea</strong><small>Sweet · Chewy</small></span>
+                </button>
+                <button class="snack-card" type="button" data-recipe-choice="cookies" aria-pressed="false">
+                  <span class="menu-item-thumb"><img src="public/gen/chocolate-chip-cookie.png" alt="" draggable="false"></span>
+                  <span class="menu-item-copy"><strong>Chocolate chip cookies</strong><small>Crisp edges · Chewy centers</small></span>
+                </button>
+              </div>
+            </div>
+            <div class="menu-book-page journal-book-page" id="monster-journal" aria-labelledby="journal-title" hidden>
+              <header class="menu-book-header">
+                <div>
+                  <p class="menu-book-kicker" id="journal-progress">2 of 12 monsters unlocked</p>
+                  <h2 id="journal-title">Monster Journal</h2>
+                </div>
+                <button class="menu-book-close" id="journal-drawer-close" type="button" aria-label="Close monster journal">×</button>
+              </header>
+              <div class="journal-book-body">
+                <div class="journal-roster" id="journal-roster" role="group" aria-label="Monsters"></div>
+                <section class="journal-entry" aria-labelledby="journal-monster-name">
+                  <header class="journal-entry-header">
+                    <span class="journal-portrait-frame"><img id="journal-portrait" alt="" draggable="false"></span>
+                    <div><h3 id="journal-monster-name"></h3><p id="journal-tasted"></p></div>
+                  </header>
+                  <div class="journal-tastes">
+                    <section class="taste-group" data-taste="love"><h4>Loves</h4><ul data-taste-group="love"></ul></section>
+                    <section class="taste-group" data-taste="like"><h4>Likes</h4><ul data-taste-group="like"></ul></section>
+                    <section class="taste-group" data-taste="indifferent"><h4>Doesn’t care for</h4><ul data-taste-group="indifferent"></ul></section>
+                    <section class="taste-group" data-taste="untried"><h4>Still to try</h4><ul data-taste-group="untried"></ul></section>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <section class="details" aria-labelledby="title">
+        <div class="details-heading">
+          <p class="eyebrow" id="monster-name-ko" lang="ko" hidden></p>
+          <h1 id="title">Pick a monster</h1>
+        </div>
+        <p class="instruction" id="instruction" role="status">Pick a monster to cook for.</p>
+      </section>
+    </main>
+  </div>
+  <dialog class="journal menu-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <header class="journal-header"><h2 id="settings-title">Settings</h2><form method="dialog"><button class="refill journal-close" type="submit">Done</button></form></header>
+    <label class="audio-setting" for="music-level"><span>Music volume</span><output id="music-level-value" for="music-level"></output><input id="music-level" type="range" min="0" max="100" step="1"></label>
+    <label class="audio-setting" for="effects-level"><span>Effects volume</span><output id="effects-level-value" for="effects-level"></output><input id="effects-level" type="range" min="0" max="100" step="1"></label>
+  </dialog>
+  <dialog class="journal menu-dialog" id="tutorial-dialog" aria-labelledby="tutorial-title">
+    <header class="journal-header"><h2 id="tutorial-title">How to play</h2><form method="dialog"><button class="refill journal-close" type="submit">Close</button></form></header>
+    <ol class="tutorial-steps">
+      <li>Pick a monster and read its craving.</li>
+      <li>Choose a snack. Some recipes have different fillings, shapes, or ingredients to try.</li>
+      <li>Follow the prep prompts. You can click the prep controls or use Tab and Enter for the same actions.</li>
+      <li>Drag the finished snack to the monster’s mouth. You can also focus a serving and press Enter.</li>
+      <li>Open the Journal to check what each monster liked. Satisfy Dokkaebi and Imugi to unlock Gumiho, then serve each new monster a favorite.</li>
+    </ol>
+  </dialog>
+  <dialog class="journal menu-dialog" id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+    <header class="journal-header"><h2 id="reset-title">Reset game?</h2></header>
+    <p id="reset-description">This clears your tastings, monster unlocks, and current food prep. Your audio settings stay saved.</p>
+    <form class="actions" method="dialog">
+      <button class="refill" type="submit" autofocus>Cancel</button>
+      <button class="refill title-reset" id="confirm-reset" type="button">Reset progress</button>
+    </form>
+  </dialog>
+</body>
+</html>
