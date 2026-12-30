@@ -1604,13 +1604,11 @@ Object.values(recipes).flatMap((recipe) => recipe.servings).forEach((slice) => {
       const point = feedingPoint(event);
       slice.classList.add('dragging');
       const touch = event.pointerType === 'touch';
-      if (touch) scene.dataset.touchFeeding = 'true';
       positionSlice(point.x, point.y);
       scene.dataset.pose = canBite(slice, point, touch) ? 'ready' : 'idle';
       instruction.textContent = feedingInstruction();
     },
     drop(event) {
-      delete scene.dataset.touchFeeding;
       if (canBite(slice, feedingPoint(event), event.pointerType === 'touch')) {
         dockSlice();
         bite(slice);
@@ -1619,7 +1617,6 @@ Object.values(recipes).flatMap((recipe) => recipe.servings).forEach((slice) => {
       }
     },
     cancel() {
-      delete scene.dataset.touchFeeding;
       if (slice.classList.contains('dragging')) returnSlice();
     },
     activate(event) {
