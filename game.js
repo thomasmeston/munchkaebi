@@ -570,10 +570,36 @@ function isJournalOpen() {
   return isDrawerOpen() && menuDrawer.dataset.panel === 'journal';
 }
 
+function positionMonsterThought() {
+  if (monsterThought.hidden || monster.hidden) return;
+  const sceneW = scene.clientWidth;
+  const sceneH = scene.clientHeight;
+  const mW = monster.offsetWidth;
+  const mH = monster.offsetHeight;
+  if (!sceneW || !sceneH || !mW || !mH) return;
+
+  const mLeft = monster.offsetLeft - mW / 2;
+  const mTop = monster.offsetTop;
+  const anchorX = mLeft + mW * 0.26;
+  const anchorY = mTop + mH * 0.30;
+
+  const bubbleW = monsterThought.offsetWidth;
+  const bubbleH = monsterThought.offsetHeight;
+  const minTop = !craving.hidden ? (craving.offsetTop + craving.offsetHeight + 8) : 12;
+  const maxLeft = Math.max(10, sceneW - bubbleW - 10);
+  const maxTop = Math.max(minTop, sceneH - bubbleH - 30);
+
+  const left = Math.max(10, Math.min(maxLeft, anchorX - bubbleW + 12));
+  const top = Math.max(minTop, Math.min(maxTop, anchorY - bubbleH - 22));
+  monsterThought.style.left = `${Math.round(left)}px`;
+  monsterThought.style.top = `${Math.round(top)}px`;
+}
+
 function showMonsterThought(text, tone = 'like') {
   monsterThoughtText.textContent = text;
   monsterThought.dataset.tone = tone;
   monsterThought.hidden = false;
+  positionMonsterThought();
   monsterThought.classList.remove('popping');
   void monsterThought.offsetWidth;
   monsterThought.classList.add('popping');
@@ -583,6 +609,11 @@ function hideMonsterThought() {
   monsterThought.hidden = true;
   monsterThought.classList.remove('popping');
   delete monsterThought.dataset.tone;
+}
+
+window.addEventListener('resize', positionMonsterThought);
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(positionMonsterThought).observe(scene);
 }
 
 function applyDrawerPanel(panel) {
